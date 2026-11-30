@@ -55,12 +55,10 @@ export const annotate = (
       }]
     }).then((data: any) => ({ generator, data } as AnnotationServiceResponse));
   
-    /*
-    return Promise.resolve(({
-      generator,
-      data: MOCK_RESPONSE
-    }));
-    */
+    // return Promise.resolve(({
+    //   generator,
+    //   data: MOCK_RESPONSE
+    // }));
   }
 
   if (typeof image === 'string') {
@@ -74,10 +72,9 @@ export const annotate = (
 
 export const parseAnnotationResponse = (data: any, transform: PageTransform): AnnotationServiceCrosswalkResponse => {
   const payload: DetectedObject[] = parseOpenAIResponse(data);
-  console.debug('LLM response', payload);
+  // console.debug('LLM response', payload);
 
   const scale = guessScale(payload);
-  console.log({ scale });
 
   const annotations = payload.map(detection => {
     const id = uuidv4();

@@ -386,6 +386,8 @@ export interface EntityTagAnnotationBody extends Omit<AnnotationBody, 'purpose'>
 }
 
 export interface EntityReference {
+
+  block: number;
   
   start: number;
   

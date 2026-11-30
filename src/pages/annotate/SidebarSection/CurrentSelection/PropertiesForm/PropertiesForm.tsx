@@ -23,10 +23,13 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/ui/Accordion';
+import { TranscriptionAnnotationBody } from '@/services';
 
 interface PropertiesFormProps {
 
   annotation: ImageAnnotation;
+
+  annotatorId: string;
 
   onAddTag(): void;
 
@@ -53,7 +56,9 @@ export const PropertiesForm = (props: PropertiesFormProps) => {
   , [annotation]);
 
   // Transcription body, if any
-  const transcription = annotation.bodies.find(b => b.purpose === 'transcribing');
+  const transcription = annotation.bodies.find(
+    b => b.purpose === 'transcribing'
+  ) as unknown as TranscriptionAnnotationBody;
 
   // Note body, if any
   const note = annotation.bodies.find(b => b.purpose === 'commenting');
@@ -196,6 +201,7 @@ export const PropertiesForm = (props: PropertiesFormProps) => {
         <div className="grow">
           {transcription && (
             <Transcription 
+              annotatorId={props.annotatorId}
               creator={transcription.creator} 
               transcription={transcription}
               entities={schemaBodies} />
