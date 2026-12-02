@@ -11,8 +11,15 @@ import type {
 export const colorByEntityType = (
   model: DataModel
 ) => (annotation: ImageAnnotation, state: AnnotationState): DrawingStyle => {
-
   const strokeWidth = state?.selected ? 3 : 1.2;
+
+  const isHighlight = annotation.bodies.length === 1 && annotation.bodies[0].purpose === 'highlighting';
+  if (isHighlight)
+    return {
+      fill: '#ffffff',
+      fillOpacity: 0.45,
+      strokeWidth: 0,
+    };
 
   const firstEntityBody =
     annotation.bodies.find(b => b.purpose === 'classifying') as unknown as W3CAnnotationBody;
@@ -39,7 +46,6 @@ export const colorByEntityType = (
       strokeWidth
     }
   }
-
 }
 
 export const useDrawingStyles = () => {

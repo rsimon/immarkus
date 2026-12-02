@@ -10,6 +10,7 @@ import { cn } from '@/ui/utils';
 import { splitLines, splitLineSegments, type Highlight, type Segment } from './transcriptionUtils';
 import { HighlightedSegment } from './HighlightedSegment';
 import { 
+  createBody,
   ImageAnnotation, 
   Origin, 
   RectangleGeometry, 
@@ -60,7 +61,7 @@ export const Transcription = (props: TranscriptionProps) => {
 
     const highlight: ImageAnnotation = {
       id,
-      bodies: [],
+      bodies: [createBody(id, { purpose: 'highlighting' })],
       target: {
         annotation: id,
         selector: {
