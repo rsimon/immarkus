@@ -2,14 +2,21 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScanText, TextAlignStart } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
-import { ImageAnnotation, Origin, RectangleGeometry, ShapeType, type User, type W3CAnnotationBody } from '@annotorious/react';
+import { useAnnotator } from '@annotorious/react-manifold';
 import { EntityType } from '@/model';
 import { TranscriptionAnnotationBody } from '@/services';
 import { TooltipProvider } from '@/ui/Tooltip';
 import { cn } from '@/ui/utils';
 import { splitLines, splitLineSegments, type Highlight, type Segment } from './transcriptionUtils';
 import { HighlightedSegment } from './HighlightedSegment';
-import { useAnnotator } from '@annotorious/react-manifold';
+import { 
+  ImageAnnotation, 
+  Origin, 
+  RectangleGeometry, 
+  ShapeType, 
+  type User, 
+  type W3CAnnotationBody 
+} from '@annotorious/react';
 
 interface TranscriptionProps {
 
