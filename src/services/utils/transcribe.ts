@@ -11,7 +11,7 @@ import type {
   Generator, 
   PageTransform, 
   Region,
-  ServiceRequestArgs,
+  ServiceRequestArgs
 } from '../Types';
 
 export const getTranscriptionPrompt = (tags: EntityType[] = []): string =>
