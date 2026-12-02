@@ -36,7 +36,6 @@ interface ToolbarProps {
 }
 
 export const Toolbar = (props: ToolbarProps) => {
-
   const { t } = useTranslation('smartTools');
 
   return (
@@ -80,23 +79,25 @@ export const Toolbar = (props: ToolbarProps) => {
           variant="outline"
           className="shadow-none! mb-0"
           value={props.searchScope}
-          onValueChange={value => props.onChangeSearchScope(value as SearchScope)}>
+          onValueChange={value => {
+            if (value) props.onChangeSearchScope(value as SearchScope)
+          }}>
           <ToggleGroupItem 
             value="this"
-            className="text-xs font-normal">
+            className="text-xs font-normal data-[state=on]:bg-primary data-[state=on]:text-white data-[state=on]:border-primary">
             {t('visualSearch.toolbar.sourceImage')}
           </ToggleGroupItem>
 
           <ToggleGroupItem
             disabled={props.imagesInWorkspace.length < 2}
             value="workspace"
-            className="text-xs font-normal">
+            className="text-xs font-normal data-[state=on]:bg-primary data-[state=on]:text-white data-[state=on]:border-primary">
             {t('visualSearch.toolbar.currentlyOpenImages')}
           </ToggleGroupItem>
 
           <ToggleGroupItem
             value="all"
-            className="text-xs font-normal">
+            className="text-xs font-normal data-[state=on]:bg-primary data-[state=on]:text-white data-[state=on]:border-primary">
             {t('visualSearch.toolbar.allImages')}
           </ToggleGroupItem>
         </ToggleGroup>
@@ -108,11 +109,16 @@ export const Toolbar = (props: ToolbarProps) => {
           type="single"
           className="gap-1"
           value={props.iconSize}
-          onValueChange={value => props.onChangeIconSize(value as IconSize)}>
+          onValueChange={value => {
+            if (value) props.onChangeIconSize(value as IconSize)
+          }}>
           <Tooltip>
             <TooltipTrigger asChild>
               <div>
-                <ToggleGroupItem value="sm" size="sm">
+                <ToggleGroupItem 
+                  value="sm" 
+                  size="sm"
+                  className="data-[state=on]:bg-primary data-[state=on]:text-white">
                   <Grid3X3 className="size-4" />
                 </ToggleGroupItem>
               </div>
@@ -123,7 +129,10 @@ export const Toolbar = (props: ToolbarProps) => {
           <Tooltip>
             <TooltipTrigger asChild>
               <div>
-                <ToggleGroupItem value="md" size="sm">
+                <ToggleGroupItem 
+                  value="md" 
+                  size="sm"
+                  className="data-[state=on]:bg-primary data-[state=on]:text-white">
                   <Grid2X2 className="size-4" />
                 </ToggleGroupItem>
               </div>
@@ -134,7 +143,10 @@ export const Toolbar = (props: ToolbarProps) => {
           <Tooltip>
             <TooltipTrigger asChild>
               <div>
-                <ToggleGroupItem value="lg" size="sm">
+                <ToggleGroupItem 
+                  value="lg" 
+                  size="sm"
+                  className="data-[state=on]:bg-primary data-[state=on]:text-white">
                   <Square className="size-4" />
                 </ToggleGroupItem>
               </div>
