@@ -2,7 +2,6 @@ import { Mistral } from '@mistralai/mistralai';
 import { v4 as uuidv4 } from 'uuid';
 import { AnnotationBody, ShapeType } from '@annotorious/react';
 import { EntityType, RelationshipType } from '@/model';
-import { AnnotationServiceCrosswalkResponse, AnnotationServiceResponse, DetectedObject, PageTransform, ServiceRequestArgs } from '@/services';
 import { buildAnnotatePrompt } from '@/services/utils/prompts';
 import { 
   fileToBase64, 
@@ -10,6 +9,13 @@ import {
   parseOpenAIResponse, 
   urlToBase64 
 } from '@/services/utils';
+import type { 
+  AnnotationServiceCrosswalkResponse, 
+  AnnotationServiceResponse, 
+  DetectedObject, 
+  PageTransform, 
+  ServiceRequestArgs 
+} from '@/services';
 
 export const getPrompt = (
   tags: EntityType[] = [],
