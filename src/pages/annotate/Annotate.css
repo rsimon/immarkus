@@ -51,20 +51,28 @@
 }
 
 /** Mosaic theme overrides **/
-.page.annotate .workspace .mosaic-tile {
+.page.annotate .annotation-layout .workspace .mosaic-tile {
   margin: 4px;
-}
-
-.page.annotate .annotation-layout .mosaic-root {
-  inset: 0;
 }
 
 .page.annotate .annotation-layout .mosaic-tile {
   margin: 0;
 }
 
+.page.annotate .annotation-layout .mosaic-root {
+  inset: 0;
+}
+
+.page.annotate .annotation-layout .workspace .mosaic-root {
+  inset: 3px;
+}
+
 .page.annotate .annotation-layout .mosaic-split:hover .mosaic-split-line {
   box-shadow: none;
+}
+
+.page.annotate .annotation-layout .workspace .mosaic-split:hover .mosaic-split-line {
+  box-shadow: 0 0 0 1px #4c90f0;
 }
 
 .page.annotate .mosaic.mosaic-blueprint-theme {
