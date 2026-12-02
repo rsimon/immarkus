@@ -353,12 +353,23 @@ export interface AnnotationBatch {
   
 }
 
-export interface TranscriptionAnnotationBody extends Omit<AnnotationBody, 'purpose' | 'value'> {
+export interface TranscriptionAnnotationBody extends Omit<AnnotationBody, 'value'> {
 
   purpose: 'transcribing';
 
   value: TranscribedBlock[];
 
+}
+
+type AnnotationBodyLike = Omit<AnnotationBody, 'value'> & { value?: unknown };
+
+export const isTranscriptionAnnotationBody = (b: AnnotationBodyLike): b is TranscriptionAnnotationBody => {
+  const value = b.value as unknown;
+  return (
+    b.purpose === 'transcribing' &&
+    Array.isArray(value) &&
+    value.every(v => typeof v?.content === 'string')
+  );
 }
 
 export interface TranscribedBlock {
