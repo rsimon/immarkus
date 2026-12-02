@@ -8,6 +8,7 @@ import { EntityBadge } from '@/components/EntityBadge';
 import { FontSize } from '@/components/FontSize';
 import { PropertyValidation } from '@/components/PropertyFields';
 import { Translation, TranslationArgs, TranslationSettings } from '@/components/Translation';
+import { isTranscriptionAnnotationBody } from '@/services';
 import { useStore } from '@/store';
 import { Button } from '@/ui/Button';
 import { Separator } from '@/ui/Separator';
@@ -23,7 +24,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/ui/Accordion';
-import { TranscriptionAnnotationBody } from '@/services';
 
 interface PropertiesFormProps {
 
@@ -56,9 +56,7 @@ export const PropertiesForm = (props: PropertiesFormProps) => {
   , [annotation]);
 
   // Transcription body, if any
-  const transcription = annotation.bodies.find(
-    b => b.purpose === 'transcribing'
-  ) as unknown as TranscriptionAnnotationBody;
+  const transcription = annotation.bodies.find(b => isTranscriptionAnnotationBody(b));
 
   // Note body, if any
   const note = annotation.bodies.find(b => b.purpose === 'commenting');
