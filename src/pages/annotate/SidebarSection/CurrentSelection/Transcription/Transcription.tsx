@@ -1,18 +1,31 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScanText, TextAlignStart } from 'lucide-react';
-import type { AnnotationBody, User, W3CAnnotationBody } from '@annotorious/react';
+import { v4 as uuidv4 } from 'uuid';
+import { useAnnotator } from '@annotorious/react-manifold';
 import { EntityType } from '@/model';
+import { TranscriptionAnnotationBody } from '@/services';
 import { TooltipProvider } from '@/ui/Tooltip';
 import { cn } from '@/ui/utils';
 import { splitLines, splitLineSegments, type Highlight, type Segment } from './transcriptionUtils';
 import { HighlightedSegment } from './HighlightedSegment';
+import { 
+  createBody,
+  ImageAnnotation, 
+  Origin, 
+  RectangleGeometry, 
+  ShapeType, 
+  type User, 
+  type W3CAnnotationBody 
+} from '@annotorious/react';
 
 interface TranscriptionProps {
 
+  annotatorId: string;
+
   creator?: User; 
 
-  transcription: AnnotationBody;
+  transcription: TranscriptionAnnotationBody;
 
   entities: { body: W3CAnnotationBody; entityType: EntityType }[];
 
@@ -23,7 +36,59 @@ export const Transcription = (props: TranscriptionProps) => {
 
   const { t } = useTranslation('annotate');
 
-  const value = props.transcription.value ?? '';
+  const anno = useAnnotator(props.annotatorId);
+
+  const [hoveredLine, setHoveredLine] = useState<number | null>(null);
+
+  const transcription = useMemo(() => {
+    return (props.transcription.value ?? []).map(b => b.content).join('\n');
+  }, [props.transcription.value]);
+
+  const lineToBlock = useMemo(() => {
+    return (props.transcription.value ?? []).flatMap((block, blockIndex) =>
+      block.content.split('\n').map(() => blockIndex)
+    );
+  }, [props.transcription.value]);
+
+  useEffect(() => {
+    if (hoveredLine === null) return;
+
+    const block = props.transcription.value?.[lineToBlock[hoveredLine]];
+    if (!block?.bbox) return;
+
+    const { x, y, w, h } = block.bbox;
+    const id = uuidv4();
+
+    const highlight: ImageAnnotation = {
+      id,
+      bodies: [createBody(id, { purpose: 'highlighting' })],
+      target: {
+        annotation: id,
+        selector: {
+          type: ShapeType.RECTANGLE,
+          geometry: {
+            bounds: {
+              minX: x,
+              minY: y,
+              maxX: x + w,
+              maxY: y + h,
+            },
+            x, y, w, h
+          } as RectangleGeometry
+        }
+      }
+    };
+
+    anno.state.store.addAnnotation(highlight, Origin.REMOTE);
+
+    return () => {
+      anno.state.store.deleteAnnotation(highlight, Origin.REMOTE);
+    }
+  }, [hoveredLine, lineToBlock, props.transcription.value, anno]);
+
+  useEffect(() => {
+    setHoveredLine(null);
+  }, [props.annotatorId, props.transcription]);
 
   const hasGenerator = creator?.name && 'type' in creator;
 
@@ -34,13 +99,18 @@ export const Transcription = (props: TranscriptionProps) => {
     return body.references.map(ref => ({ ...ref, body, entityType }));
   }).sort((a, b) => a.start - b.start), [entities]);
 
-  const lines = useMemo(() => splitLines(value), [value]);
+  const lines = useMemo(() => splitLines(transcription), [transcription]);
 
   const renderLine = (line: Segment, lineIndex: number) => {
     const verticalPadding = cn(
       lineIndex === 0 && 'pt-1.5',
       lineIndex === lines.length - 1 && 'pb-1'
     );
+
+    const hoverProps = {
+      onMouseEnter: () => setHoveredLine(lineIndex),
+      onMouseLeave: () => setHoveredLine(current => current === lineIndex ? null : current)
+    };
 
     return (
       <Fragment key={lineIndex}>
@@ -51,9 +121,11 @@ export const Transcription = (props: TranscriptionProps) => {
           {lineIndex + 1}
         </span>
 
-        <span className={cn('self-start min-w-0 pl-3 font-serif ', verticalPadding)}>
+        <span 
+          {...hoverProps}
+          className={cn('self-start min-w-0 pl-3 font-serif ', verticalPadding)}>
           {splitLineSegments(line, highlights).map(({ start, end, highlight }) => {
-            const text = value.slice(start, end);
+            const text = transcription.slice(start, end);
             return highlight
               ? <HighlightedSegment key={start} highlight={highlight}>{text}</HighlightedSegment>
               : text;

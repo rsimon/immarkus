@@ -153,6 +153,7 @@ export const CurrentSelection = () => {
           ) : (
             <PropertiesForm 
               annotation={selected[0]} 
+              annotatorId={selection.selected[0].annotatorId}
               onAddTag={() => setSearchDialogState({ open: true })} />
           )}
 

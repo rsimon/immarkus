@@ -8,6 +8,7 @@ import { EntityBadge } from '@/components/EntityBadge';
 import { FontSize } from '@/components/FontSize';
 import { PropertyValidation } from '@/components/PropertyFields';
 import { Translation, TranslationArgs, TranslationSettings } from '@/components/Translation';
+import { isTranscriptionAnnotationBody } from '@/services';
 import { useStore } from '@/store';
 import { Button } from '@/ui/Button';
 import { Separator } from '@/ui/Separator';
@@ -27,6 +28,8 @@ import {
 interface PropertiesFormProps {
 
   annotation: ImageAnnotation;
+
+  annotatorId: string;
 
   onAddTag(): void;
 
@@ -53,7 +56,7 @@ export const PropertiesForm = (props: PropertiesFormProps) => {
   , [annotation]);
 
   // Transcription body, if any
-  const transcription = annotation.bodies.find(b => b.purpose === 'transcribing');
+  const transcription = annotation.bodies.find(b => isTranscriptionAnnotationBody(b));
 
   // Note body, if any
   const note = annotation.bodies.find(b => b.purpose === 'commenting');
@@ -196,6 +199,7 @@ export const PropertiesForm = (props: PropertiesFormProps) => {
         <div className="grow">
           {transcription && (
             <Transcription 
+              annotatorId={props.annotatorId}
               creator={transcription.creator} 
               transcription={transcription}
               entities={schemaBodies} />

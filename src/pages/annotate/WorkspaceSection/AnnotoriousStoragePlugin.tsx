@@ -4,6 +4,7 @@ import { isW3CRelationMetaAnnotation } from '@annotorious/plugin-wires-react';
 import { 
   AnnotoriousOpenSeadragonAnnotator, 
   ImageAnnotation, 
+  Origin, 
   W3CAnnotation, 
   useAnnotator 
 } from '@annotorious/react';
@@ -91,7 +92,7 @@ export const AnnotoriousStoragePlugin = (props: AnnotoriousStoragePluginProps) =
           const deletedIds = (deleted || []).map(a => a.id);
           if (deletedIds.length > 0)
             withSaveStatus(() => store.bulkDeleteAnnotations(imageId, deletedIds));
-        });
+        }, { origin: Origin.LOCAL });
 
         anno.on('updateAnnotation', (annotation, previous) => {
           if (Array.isArray(annotation)) {

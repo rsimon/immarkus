@@ -1,63 +1,77 @@
 import { v4 as uuidv4 } from 'uuid';
-import { AnnotationBody, ImageAnnotation, ShapeType } from '@annotorious/react';
-import { AnnotationServiceCrosswalkResponse, PageTransform, Region } from '@/services/Types';
-import { parseOpenAICompatibleTranscriptionResponse } from '@/services/utils';
+import { ShapeType } from '@annotorious/react';
+import type { AnnotationBody } from '@annotorious/react';
+import { 
+  createTranscriptionResponseBodies,
+  parseSimpleOpenAICompatibleTranscriptionResponse as parseOpenAI
+} from '@/services/utils';
+import type { 
+  AnnotationServiceCrosswalkResponse, 
+  PageTransform, 
+  Region, 
+  TranscribedBlock 
+} from '@/services/Types';
 
-interface MistralOCRBlock {
+const parseMistralOCRResponse = (
+  data: any,
+  _: PageTransform,
+  region: Region
+): AnnotationServiceCrosswalkResponse => {
+  try {
+    const ocrPage = data?.pages?.[0];
 
-  topLeftX: number;
-  
-  topLeftY: number;
-  
-  bottomRightX: number;
-  
-  bottomRightY: number;
-  
-  content: string;
-  
-  type: string;
+    if (!ocrPage?.blocks?.length)
+      throw new Error('Could not parse response: no text blocks');
 
-}
+    const scaleX = region.w / ocrPage.dimensions.width;
+    const scaleY = region.h / ocrPage.dimensions.height;
 
-const toAnnotation = (text: string, region: Region): ImageAnnotation => {
-  const id = uuidv4();
+    const blocks: TranscribedBlock[] = ocrPage.blocks
+      .filter((b: any) => b.type !== 'image') // Mistral inserts Markdown image markup - ignore!
+      .map((b: any) => ({
+        content: b.content ?? '',
+        type: b.type,
+        bbox: {
+          x: region.x + b.topLeftX * scaleX,
+          y: region.y + b.topLeftY * scaleY,
+          w: (b.bottomRightX - b.topLeftX) * scaleX,
+          h: (b.bottomRightY - b.topLeftY) * scaleY
+        }
+      }));
 
-  return {
-    id,
-    bodies: [{
-      annotation: id,
-      purpose: 'commenting',
-      value: text
-    } as AnnotationBody],
-    target: {
-      annotation: id,
-      selector: {
-        type: ShapeType.RECTANGLE,
-        geometry: {
-          bounds: {
-            minX: region.x,
-            minY: region.y,
-            maxX: region.x + region.w,
-            maxY: region.y + region.h
-          },
-          ...region
+    // Only present if entity classes were requested
+    const { entities = [] } = data.documentAnnotation ? JSON.parse(data.documentAnnotation) : {};
+
+    const id = uuidv4();
+
+    const bodies = createTranscriptionResponseBodies(id, blocks, entities) as AnnotationBody[];
+
+    const annotations = [{
+      id,
+      bodies,
+      target: {
+        annotation: id,
+        selector: {
+          type: ShapeType.RECTANGLE,
+          geometry: {
+            bounds: {
+              minX: region.x,
+              minY: region.y,
+              maxX: region.x + region.w,
+              maxY: region.y + region.h
+            },
+            ...region
+          }
         }
       }
-    }
+    }];
+
+    return { annotations };
+  } catch (error) {
+    console.error(data);
+    console.error(error);
+    throw error;
   }
-}
-
-const createBlockAnnotation = (block: MistralOCRBlock, transform: PageTransform): ImageAnnotation => {
-  const { topLeftX, topLeftY, bottomRightX, bottomRightY, content } = block;
-
-  const region = transform({
-    x: topLeftX,
-    y: topLeftY,
-    w: bottomRightX - topLeftX,
-    h: bottomRightY - topLeftY
-  });
-
-  return toAnnotation(content, region);
 }
 
 export const parseResponse = (
@@ -66,20 +80,9 @@ export const parseResponse = (
   region: Region
 ): AnnotationServiceCrosswalkResponse => {
   if ('pages' in data) {
-    // OCR response
-    const annotations = (data.pages as any[]).reduce<ImageAnnotation[]>((all, page) => {
-      const blocks: MistralOCRBlock[] = page.blocks || [];
-
-      const onThisPage = blocks
-        .filter(b => b.content?.trim())
-        .map(b => createBlockAnnotation(b, transform));
-
-      return [...all, ...onThisPage];
-    }, []);
-
-    return { annotations };
+    return parseMistralOCRResponse(data, transform, region);
   } else {
     // LLM response
-    return parseOpenAICompatibleTranscriptionResponse(data, transform, region);
+    return parseOpenAI(data, transform, region);
   }
 }
