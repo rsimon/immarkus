@@ -417,7 +417,3 @@ export interface EntityReference {
 }
 
 export type TranscriptionResponseBody = TranscriptionAnnotationBody | EntityTagAnnotationBody;
-
-
-
-
