@@ -385,6 +385,14 @@ export interface EntityTagAnnotationBody extends Omit<AnnotationBody, 'purpose'>
 
 }
 
+export interface EntityMention {
+
+  quote: string;
+
+  context: string;
+
+}
+
 export interface EntityReference {
 
   block: number;
@@ -396,6 +404,8 @@ export interface EntityReference {
   quote: string;
 
 }
+
+export type TranscriptionResponseBody = TranscriptionAnnotationBody | EntityTagAnnotationBody;
 
 
 

@@ -7,26 +7,22 @@
  * works for scripts without word spaces and mentions spanning layout blocks.
  */
 
-export interface Box { x1: number; y1: number; x2: number; y2: number }
+import type { EntityMention, EntityReference, TranscribedBlock } from '@/services/Types';
 
-export interface TextBlock {
+interface TextBlock {
 
   index: number;
 
-  // Offsets into PageText.text
   start: number;
 
   end: number;
 
-  type?: string;
-
-  box?: Box;
 }
 
 // A word (or a single character for Asian languages) with its span in the original text
 interface Token { text: string; start: number; end: number }
 
-export interface PageText {
+interface PageText {
 
   text: string;
 
@@ -34,27 +30,6 @@ export interface PageText {
 
   tokens: Token[];
 
-}
-
-// A mention as returned by the model
-export interface Mention { quote: string; context: string }
-
-// A mention located in the page text - may span several blocks
-export interface MentionAnchor {
-
-  start: number;
-  
-  end: number;
-
-  // Verbatim page text of the quote
-  quote: string;
-
-  // Verbatim page text of the matched context
-  context: string;
-
-  // The blocks this mention intersects, with the slice of the page text in each
-  parts: { block: number; start: number; end: number }[];
-  
 }
 
 const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}';
@@ -70,7 +45,7 @@ const tokenize = (text: string): Token[] =>
   }));
 
 export const pageTextFromBlocks = (
-  blocks: { content: string; type?: string; box?: Box }[],
+  blocks: TranscribedBlock[],
   separator = '\n'
 ): PageText => {
   let text = '';
@@ -79,15 +54,11 @@ export const pageTextFromBlocks = (
     if (index > 0) text += separator;
     const start = text.length;
     text += b.content;
-    return { index, start, end: text.length, type: b.type, box: b.box } as TextBlock;
+    return { index, start, end: text.length };
   });
 
   return { text, blocks: layout, tokens: tokenize(text) };
 };
-
-/** Plain transcription without layout: the whole text is a single block. */
-export const pageTextFromString = (text: string): PageText =>
-  pageTextFromBlocks([{ content: text }]);
 
 /** Positions at which the needle's token sequence occurs in the haystack. */
 const findSequence = (haystack: Token[], needle: Token[]): number[] => {
@@ -126,10 +97,9 @@ const withEdgePunctuation = (
 };
 
 /**
- * Every place on the page where both context and quote match.
- * Returns an empty list (and warns) if the mention cannot be anchored.
+ * Returns references for every place where both context and quote match.
  */
-export const anchorMention = (page: PageText, mention: Mention): MentionAnchor[] => {
+export const anchorMention = (page: PageText, mention: EntityMention): EntityReference[] => {
   const quote = tokenize(mention?.quote ?? '');
   const context = tokenize(mention?.context ?? '');
 
@@ -143,20 +113,19 @@ export const anchorMention = (page: PageText, mention: Mention): MentionAnchor[]
   }
 
   // Token index of the quote on the page -> token index of the context it was found in
-  const hits = new Map<number, number>();
+  const hits = new Set<number>();
   for (const contextAt of findSequence(page.tokens, context))
     for (const quoteOffset of quoteOffsets)
-      if (!hits.has(contextAt + quoteOffset))
-        hits.set(contextAt + quoteOffset, contextAt);
+      hits.add(contextAt + quoteOffset);
 
   if (hits.size === 0) {
     console.warn(`Could not find mention on page: "${mention.quote}"`);
     return [];
   }
 
-  return [...hits.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([quoteAt, contextAt]) => {
+  return [...hits]
+    .sort((a, b) => a - b)
+    .flatMap(quoteAt => {
       const [start, end] = withEdgePunctuation(
         page.text,
         page.tokens[quoteAt].start,
@@ -165,22 +134,17 @@ export const anchorMention = (page: PageText, mention: Mention): MentionAnchor[]
         quote
       );
 
-      const [contextStart, contextEnd] = withEdgePunctuation(
-        page.text,
-        page.tokens[contextAt].start,
-        page.tokens[contextAt + context.length - 1].end,
-        mention.context,
-        context
-      );
-
-      return {
-        start,
-        end,
-        quote: page.text.slice(start, end),
-        context: page.text.slice(contextStart, contextEnd),
-        parts: page.blocks
-          .filter(b => b.start < end && b.end > start)
-          .map(b => ({ block: b.index, start: Math.max(start, b.start), end: Math.min(end, b.end) }))
-      };
+      return page.blocks
+        .filter(b => b.start < end && b.end > start)
+        .map(b => {
+          const partStart = Math.max(start, b.start);
+          const partEnd = Math.min(end, b.end);
+          return {
+            block: b.index,
+            start: partStart,
+            end: partEnd,
+            quote: page.text.slice(partStart, partEnd)
+          };
+        });
     });
 };
