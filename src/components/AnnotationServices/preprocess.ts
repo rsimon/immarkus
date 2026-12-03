@@ -288,7 +288,7 @@ export const preprocess = (
         const result = getIIIFRegionResult(firstImage, originalSize, region, isFlipped);
         if (!result)
           return getSource(1200).then(({ blob, originalSize }) =>
-            preprocessFile(blob, originalSize.width, originalSize.height, region));
+            preprocessFile(blob, originalSize.w, originalSize.h, region));
 
         return result;
       });
@@ -297,7 +297,7 @@ export const preprocess = (
     onProgress('cropping');
 
     return getSource(1200).then(({ blob, originalSize }) =>
-      preprocessFile(blob, originalSize.width, originalSize.height, region));
+      preprocessFile(blob, originalSize.w, originalSize.h, region));
   }
 
   if ('canvas' in image && isDynamicIIIF(image)) {
@@ -328,5 +328,5 @@ export const preprocess = (
     onProgress('fetching_iiif');
 
   return getSource().then(({ blob, originalSize }) =>
-    preprocessFile(blob, originalSize.width, originalSize.height));
+    preprocessFile(blob, originalSize.w, originalSize.h));
 }
