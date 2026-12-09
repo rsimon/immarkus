@@ -214,8 +214,6 @@ export const useAnnotationServiceConnector = (type: ServiceType, image: LoadedIm
         setStatus({ state: 'service_failed', error: error.message });
       });   
     }).catch((error: Error) => {
-      console.log('ERRROR', error);
-
       if (isStale()) return;
       setStatus({ state: 'service_failed', error: error.message });
     });

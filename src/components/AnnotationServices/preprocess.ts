@@ -230,9 +230,9 @@ export const preprocess = (
   const deg = (((rotation ?? 0) % 360) + 360) % 360;
 
   const getSource = (minSize?: number) => 'file' in image
-    ? getImageDimensions(image.file).then(originalSize => ({
+    ? getImageDimensions(image.file).then(({ width, height }) => ({
         blob: image.file,
-        originalSize
+        originalSize: { w: width, h: height }
       }))
     : getIIIFSource(image, minSize);
 
